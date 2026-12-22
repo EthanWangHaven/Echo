@@ -4,7 +4,7 @@
 
 音源托管在个人网站（GitHub Pages：`EthanWangHaven.github.io`），App 通过 GitHub Contents API 提交音源与歌单，网页端与 App 端歌单双向一致。
 
-[![Release](https://img.shields.io/badge/release-v1.0.0-blue)](../../releases)
+[![Release](https://img.shields.io/badge/release-v1.1.0-blue)](../../releases)
 
 ## 功能总览
 
