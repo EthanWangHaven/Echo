@@ -4,9 +4,8 @@ build/
 .kotlin/
 *.apk
 
-# Local configuration
+# Local configuration（local.properties / *密钥* 不入库；gradle.properties 只放无密钥的构建开关）
 local.properties
-gradle.properties
 
 # Temporary files
 临时文件/

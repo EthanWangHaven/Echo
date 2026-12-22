@@ -9,6 +9,21 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.CacheWriter
+import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import java.io.File
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import cn.wangce.lumi.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -59,6 +74,70 @@ class MusicPlayerManager @Inject constructor(
     // 自动续播状态：错误后指数退避重试，READY 后清零
     private var retryJob: Job? = null
     private var retryCount = 0
+
+    // ── 播放内核网络优化（v1.1）：本地缓存 + 快速起播 + 下一首预取 ──────────
+    // 1) CacheDataSource + SimpleCache：听过的音源落盘（LRU 512MB）。重播 / 回退 / seek
+    //    直接读本地，不再重复跨境握手 CDN；弱网下命中缓存可离线续播。
+    // 2) LoadControl 调优：起播只需 0.8s 缓冲（默认 2.5s），rebuffer 后 1.5s 继续（默认 5s），
+    //    最大缓冲 50s 提前攒余量，把卡顿挡在播放之外。
+    // 3) CacheWriter 后台预取下一首：切歌即播，不再等网络。
+    private val mediaCache: SimpleCache by lazy {
+        SimpleCache(
+            File(context.cacheDir, "audio-cache"),
+            LeastRecentlyUsedCacheEvictor(CACHE_MAX_BYTES),
+            StandaloneDatabaseProvider(context),
+        )
+    }
+
+    private val cacheDataSourceFactory: CacheDataSource.Factory by lazy {
+        CacheDataSource.Factory()
+            .setCache(mediaCache)
+            .setUpstreamDataSourceFactory(
+                DefaultDataSource.Factory(
+                    context,
+                    DefaultHttpDataSource.Factory()
+                        .setAllowCrossProtocolRedirects(true)
+                        .setConnectTimeoutMs(NET_CONNECT_TIMEOUT_MS)
+                        .setReadTimeoutMs(NET_READ_TIMEOUT_MS)
+                        .setUserAgent("Echo/1.1 (Android ExoPlayer)"),
+                ),
+            )
+            // 缓存损坏 / 不可写时不阻塞播放，直接回落网络
+            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+    }
+
+    private val prefetchExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private var prefetchFuture: Future<*>? = null
+
+    // 预取下一首：只把数据写进缓存，不参与播放会话；切歌时取消上一次预取
+    private fun prefetchNext(index: Int) {
+        val tracks = _state.value.tracks
+        if (tracks.size < 2) return
+        val next = tracks[(index + 1) % tracks.size]
+        if (next.url.isBlank()) return
+        val uri = android.net.Uri.parse(PlaybackSource.primary(next.url))
+        prefetchFuture?.cancel(true)
+        prefetchFuture = prefetchExecutor.submit {
+            runCatching {
+                CacheWriter(
+                    cacheDataSourceFactory.createDataSource(),
+                    DataSpec(uri),
+                    null, // temporaryBuffer
+                    null, // progressListener
+                ).cache()
+            }.onFailure { Log.d("MusicPlayer", "prefetch skip: ${it.message}") }
+        }
+    }
+
+    // 统一构造播放条目：在线音源 CDN 优先 / 原链回退；本地曲目走 assets
+    private fun mediaItemFor(track: Track, useFallback: Boolean = false): MediaItem =
+        if (track.url.isBlank()) {
+            MediaItem.fromUri("asset:///${Playlist.ASSET_DIR}/${track.fileName}")
+        } else {
+            MediaItem.fromUri(
+                if (useFallback) PlaybackSource.fallback(track.url) else PlaybackSource.primary(track.url),
+            )
+        }
 
     private val _state = MutableStateFlow(MusicUiState())
     val state: StateFlow<MusicUiState> = _state.asStateFlow()
@@ -133,7 +212,8 @@ class MusicPlayerManager @Inject constructor(
                 // 用户在等待期间切歌则放弃本次续播
                 if (_state.value.currentIndex != index) return@launch
                 Log.i("MusicPlayer", "auto retry #$retryCount for ${track.fileName} from ${resumeAt}ms")
-                p.setMediaItem(MediaItem.fromUri(track.url), resumeAt) // 断点续播
+                // 第 1 次重试回退 GitHub Pages 原链（jsDelivr 分支缓存未刷新时），第 2 次再回 CDN
+                p.setMediaItem(mediaItemFor(track, useFallback = retryCount % 2 == 1), resumeAt) // 断点续播
                 p.prepare()
                 p.play()
             }
@@ -142,11 +222,24 @@ class MusicPlayerManager @Inject constructor(
 
     // 确保播放器已创建（ExoPlayer 须在其所属主线程访问）
     private fun ensurePlayer(): ExoPlayer =
-        player ?: ExoPlayer.Builder(context).build().also { p ->
-            p.setWakeMode(C.WAKE_MODE_LOCAL) // 锁屏后台播放：防止 CPU 休眠中断音频（Media3 中 LOCAL = PARTIAL）
-            p.addListener(playerListener)
-            player = p
-        }
+        player ?: ExoPlayer.Builder(context)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(cacheDataSourceFactory))
+            .setLoadControl(
+                DefaultLoadControl.Builder()
+                    .setBufferDurationsMs(
+                        /* minBufferMs = */ MIN_BUFFER_MS,
+                        /* maxBufferMs = */ MAX_BUFFER_MS,
+                        /* bufferForPlaybackMs = */ BUFFER_FOR_PLAYBACK_MS,
+                        /* bufferForPlaybackAfterRebufferMs = */ BUFFER_FOR_REBUFFER_MS,
+                    )
+                    .build(),
+            )
+            .build()
+            .also { p ->
+                p.setWakeMode(C.WAKE_MODE_LOCAL) // 锁屏后台播放：防止 CPU 休眠中断音频（Media3 中 LOCAL = PARTIAL）
+                p.addListener(playerListener)
+                player = p
+            }
 
     // 播放指定曲目（越界忽略；重复点击当前曲目且播放器健在则跳过——失败 IDLE 态允许同曲重载）
     fun play(index: Int) {
@@ -159,15 +252,12 @@ class MusicPlayerManager @Inject constructor(
         _state.update {
             it.copy(currentIndex = index, isPlaying = false, isBuffering = true, positionMs = 0, durationMs = 0)
         }
-        val item = if (track.url.isNotBlank()) {
-            MediaItem.fromUri(track.url) // 在线音源：交给 ExoPlayer 流式播放（渐进式缓冲）
-        } else {
-            MediaItem.fromUri("asset:///${Playlist.ASSET_DIR}/${track.fileName}")
-        }
+        val item = mediaItemFor(track)
         val pl = ensurePlayer()
         pl.setMediaItem(item)
         pl.prepare()
         pl.play()
+        prefetchNext(index) // 后台预取下一首，切歌即播
     }
 
     // 播放失败统一提示（主线程 Toast）
@@ -504,6 +594,14 @@ class MusicPlayerManager @Inject constructor(
 
     private companion object {
         const val MAX_RETRY = 3
+        // —— 播放内核网络优化常量 ——
+        const val CACHE_MAX_BYTES = 512L * 1024 * 1024
+        const val NET_CONNECT_TIMEOUT_MS = 8_000
+        const val NET_READ_TIMEOUT_MS = 15_000
+        const val BUFFER_FOR_PLAYBACK_MS = 800
+        const val BUFFER_FOR_REBUFFER_MS = 1_500
+        const val MIN_BUFFER_MS = 15_000
+        const val MAX_BUFFER_MS = 50_000
         val RETRY_BACKOFF_MS = longArrayOf(1_000L, 2_000L, 4_000L)
     }
 }

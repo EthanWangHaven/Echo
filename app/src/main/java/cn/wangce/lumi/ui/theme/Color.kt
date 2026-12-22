@@ -13,62 +13,62 @@ import androidx.compose.ui.graphics.Color
 // ============ 第一层：中性底座（浅色：浅灰画布 + 纯白浮卡） ============
 
 // 冷白画布（白卡靠极淡阴影分层）
-val LightGradientTop = Color(0xFFFBFCFD)
-val LightGradientMid = Color(0xFFF8F9FB)
-val LightGradientBottom = Color(0xFFF3F5F7)
+val LightGradientTop = Color(0xFFFAFAFB)
+val LightGradientMid = Color(0xFFF4F4F6)
+val LightGradientBottom = Color(0xFFECECEF)
 val LightBg = LightGradientMid
 
 // 墨色文字
-val LightOnSurface = Color(0xFF1A1A1A)
-val LightOnSurfaceVariant = Color(0xFF8C8C8C) // 一级辅助灰：副标题/说明
-val LightOnSurfaceVariantSoft = Color(0xFFAEAEB2) // 二级辅助灰：占位/时间戳/脚注（更轻）
+val LightOnSurface = Color(0xFF111216)
+val LightOnSurfaceVariant = Color(0xFF6C6D76) // 一级辅助灰：副标题/说明
+val LightOnSurfaceVariantSoft = Color(0xFF9EA0A9) // 二级辅助灰：占位/时间戳/脚注（更轻）
 
 // 半透明白表面（毛玻璃基底）
 val LightSurface = Color(0xE6FFFFFF)
 // 浮卡白：非死白（#FFFFFF），留一丝冷灰让白卡与白字底色分离
 val LightCardBg = Color(0xFFFCFCFD)
-val LightSurfaceVariant = Color(0xFFF2F2F2)
+val LightSurfaceVariant = Color(0xFFEFEFF2)
 
 // 弹层容器（不透明：BottomSheet 没有真模糊，半透明底会让页面内容透出形成重叠）
 val LightSheetBg = Color(0xFFFFFFFF)
 
 // 墨色主色（次级胶囊等中性对比面）
-val LightPrimary = Color(0xFF1A1A1A)
+val LightPrimary = Color(0xFF111216)
 val LightPrimaryContainer = Color(0xFFF0F0F0)
-val LightSecondary = Color(0xFF8C8C8C)
+val LightSecondary = Color(0xFF6C6D76)
 
 // ============ 深色：近黑炭 ============
 
-val DarkGradientTop = Color(0xFF1C1C1C)
-val DarkGradientMid = Color(0xFF141414)
-val DarkGradientBottom = Color(0xFF0D0D0D)
+val DarkGradientTop = Color(0xFF16171B)
+val DarkGradientMid = Color(0xFF0E0F12)
+val DarkGradientBottom = Color(0xFF07080A)
 val DarkBg = DarkGradientMid
 
-val DarkOnSurface = Color(0xFFEDEDED)
-val DarkOnSurfaceVariant = Color(0xFF9C9C9C) // 一级辅助灰
-val DarkOnSurfaceVariantSoft = Color(0xFF6E6E73) // 二级辅助灰（iOS systemGray 深色档）
+val DarkOnSurface = Color(0xFFF3F3F6)
+val DarkOnSurfaceVariant = Color(0xFF9597A0) // 一级辅助灰
+val DarkOnSurfaceVariantSoft = Color(0xFF63656D) // 二级辅助灰（iOS systemGray 深色档）
 
-val DarkSurface = Color(0xE6202020)
-val DarkSurfaceVariant = Color(0xFF2A2A2A)
-val DarkSheetBg = Color(0xFF202020)
+val DarkSurface = Color(0xE61A1B20)
+val DarkSurfaceVariant = Color(0xFF24252A)
+val DarkSheetBg = Color(0xFF15161A)
 // 深色主色与浅色同构：反白主色
-val DarkPrimary = Color(0xFFEDEDED)
-val DarkPrimaryContainer = Color(0xFF2A2A2A)
-val DarkSecondary = Color(0xFF9C9C9C)
+val DarkPrimary = Color(0xFFF3F3F6)
+val DarkPrimaryContainer = Color(0xFF24252A)
+val DarkSecondary = Color(0xFF9597A0)
 
 // ============ 第二层：品牌色（全 App 唯一彩色 accent） ============
 
-val BrandBlue = Color(0xFF2F7BFF) // 主品牌色（浅色模式）
-val BrandBlueDark = Color(0xFF0A84FF) // 深色模式品牌色（iOS 深色蓝）
-val BrandPressed = Color(0xFF2668E0) // 按压态
-val BrandBlueDeep = Color(0xFF1C6FE8) // 小号文字级品牌色（正文对比度达标用）
+val BrandBlue = Color(0xFF5B5BE8) // 主品牌色（浅色模式）
+val BrandBlueDark = Color(0xFF8C8DFF) // 深色模式品牌色（iOS 深色蓝）
+val BrandPressed = Color(0xFF4A4AD6) // 按压态
+val BrandBlueDeep = Color(0xFF4B4BD8) // 小号文字级品牌色（正文对比度达标用）
 
 // 品牌渐变（hero 大卡 / 主胶囊按钮 / 选中日高亮）
 // 保留 AccentGradient* 旧名（Workout/Dashboard 引用），值已指向品牌蓝
-val BrandGradientStart = Color(0xFF2F7BFF)
-val BrandGradientEnd = Color(0xFF1E5FD6)
-val BrandGradientStartDark = Color(0xFF2F7BFF)
-val BrandGradientEndDark = Color(0xFF1E4FA8)
+val BrandGradientStart = Color(0xFF5B5BE8)
+val BrandGradientEnd = Color(0xFF4A4AD6)
+val BrandGradientStartDark = Color(0xFF5B5BE8)
+val BrandGradientEndDark = Color(0xFF3C3CB4)
 val AccentGradientStart = BrandGradientStart
 val AccentGradientEnd = BrandGradientEnd
 val AccentGradientStartDark = BrandGradientStartDark
@@ -155,12 +155,12 @@ val LightOutline = Color(0x141A1A1A)
 val DarkOutline = Color(0x24EDEDED)
 
 // 墨色胶囊（中性主按钮/发布钮）：浅色墨底白字，深色纸白底墨字
-val PillBgLight = Color(0xFF1A1A1A)
-val PillBgDark = Color(0xFFEDEDED)
+val PillBgLight = Color(0xFF111216)
+val PillBgDark = Color(0xFFF3F3F6)
 
 // 墨纸强调（文字层级与中央 Home 锚点钮用；彩色 accent 已移交品牌蓝）
-val AccentInk = Color(0xFF1A1A1A)
-val AccentPaper = Color(0xFFEDEDED)
+val AccentInk = Color(0xFF111216)
+val AccentPaper = Color(0xFFF3F3F6)
 
 // 中性灰阶辅助（撤销/次级图标）
 val NeutralGray = Color(0xFFA8A8A8)

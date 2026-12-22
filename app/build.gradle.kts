@@ -92,6 +92,9 @@ dependencies {
 
     // Media3 ExoPlayer：在线音源播放内核（缓冲状态机 + 网络错误自动重连续播）
     implementation("androidx.media3:media3-exoplayer:1.5.1")
+    // 播放网络优化：本地音频缓存（CacheDataSource）+ 数据库索引
+    implementation("androidx.media3:media3-datasource:1.5.1")
+    implementation("androidx.media3:media3-database:1.5.1")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

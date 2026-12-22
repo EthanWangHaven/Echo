@@ -19,10 +19,10 @@ import kotlin.math.sin
  * 圆角体系（Shape Consistency Lock，全 App 唯一一族）：
  * 24 主卡/仪表盘 → 16 标准卡 → 12 按钮与输入 → 8 小元素
  */
-val RadiusHero = 24.dp
-val RadiusCard = 16.dp
-val RadiusControl = 12.dp
-val RadiusSmall = 8.dp
+val RadiusHero = 28.dp
+val RadiusCard = 20.dp
+val RadiusControl = 14.dp
+val RadiusSmall = 10.dp
 
 /*
  * 连续圆角（iOS squircle）：把四分之一圆弧换成超椭圆曲线（指数由圆 2 随 smoothing 升到 4），
@@ -84,15 +84,19 @@ val RadiusButton = RadiusControl
 val RadiusInput = RadiusControl
 
 // 统一间距：只用 4/8dp 倍数（8/12/16/24/32/40/48）
-val SpaceXS = 8.dp
-val SpaceS = 16.dp
-val SpaceM = 24.dp
-val SpaceL = 32.dp
-val SpaceXL = 40.dp
-val SpaceXXL = 48.dp
+val SpaceXS = 4.dp
+val SpaceS = 8.dp
+val SpaceM = 12.dp
+val SpaceL = 16.dp
+val SpaceXL = 24.dp
+val SpaceXXL = 32.dp
 
 // 页面左右统一边距
 val PagePadding = 20.dp
+
+// 列表行 / 触控目标（Apple HIG 44pt 与 Material 48dp 取中）
+val TrackRowHeight = 64.dp
+val TouchTarget = 48.dp
 
 /*
  * 动效纪律（open-design craft/animation-discipline.md）：
